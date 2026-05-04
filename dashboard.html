@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VortexPay — Dashboard Meta Ads</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cyan:#00ffff;--green:#00ff88;--yellow:#ffd700;--red:#ff4455;--orange:#ff8c00;
+  --bg:#07070f;--bg2:#0d0d1a;--bg3:#12121f;
+  --card:rgba(255,255,255,0.04);--card-border:rgba(255,255,255,0.08);
+  --font:'Poppins',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:#fff;min-height:100vh;overflow-x:hidden}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,255,.025) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;z-index:0}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(7,7,15,0.92);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,255,255,0.1);padding:14px 0}
+.header-inner{max-width:1400px;margin:0 auto;padding:0 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--cyan),#0088ff);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#000}
+.logo-text{font-size:17px;font-weight:800;letter-spacing:-.5px}
+.logo-text span{color:var(--cyan)}
+.header-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.live-badge{display:flex;align-items:center;gap:6px;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.25);padding:5px 13px;border-radius:100px;font-size:11px;font-weight:600;color:var(--green)}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.4)}}
+.header-date{font-size:12px;color:rgba(255,255,255,.35)}
+.refresh-btn{background:rgba(0,255,255,0.08);border:1px solid rgba(0,255,255,0.2);color:var(--cyan);font-family:var(--font);font-size:11px;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.refresh-btn:hover{background:rgba(0,255,255,0.18)}
+.refresh-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* DATE FILTER BAR */
+.date-bar{background:rgba(0,0,0,.4);border-bottom:1px solid rgba(255,255,255,.06);padding:12px 0;position:sticky;top:63px;z-index:99;backdrop-filter:blur(20px)}
+.date-bar-inner{max-width:1400px;margin:0 auto;padding:0 32px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.date-label{font-size:11px;color:rgba(255,255,255,.35);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-right:4px}
+.date-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);font-family:var(--font);font-size:12px;font-weight:600;padding:6px 16px;border-radius:8px;cursor:pointer;transition:all .18s;letter-spacing:.3px;white-space:nowrap}
+.date-btn:hover{border-color:rgba(0,255,255,.3);color:var(--cyan)}
+.date-btn.active{background:rgba(0,255,255,.12);border-color:rgba(0,255,255,.45);color:var(--cyan);box-shadow:0 0 12px rgba(0,255,255,.1)}
+.date-separator{width:1px;height:20px;background:rgba(255,255,255,.1);margin:0 4px}
+
+/* Custom date range */
+.custom-range{display:none;align-items:center;gap:8px;margin-left:4px}
+.custom-range.show{display:flex}
+.date-input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#fff;font-family:var(--font);font-size:12px;padding:5px 10px;border-radius:8px;outline:none;cursor:pointer;width:130px}
+.date-input:focus{border-color:rgba(0,255,255,.4)}
+.date-input::-webkit-calendar-picker-indicator{filter:invert(1) opacity(.4);cursor:pointer}
+.apply-btn{background:var(--cyan);color:#000;font-family:var(--font);font-size:12px;font-weight:700;padding:6px 16px;border-radius:8px;border:none;cursor:pointer;transition:all .2s;white-space:nowrap}
+.apply-btn:hover{background:#fff}
+
+/* LOADING / ERROR STATES */
+.state-overlay{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;text-align:center;padding:32px}
+.state-overlay.hidden{display:none}
+.spinner{width:48px;height:48px;border:3px solid rgba(0,255,255,.15);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.state-title{font-size:20px;font-weight:700}
+.state-sub{font-size:14px;color:rgba(255,255,255,.4);max-width:480px;line-height:1.7}
+.code-block{background:rgba(0,255,255,.06);border:1px solid rgba(0,255,255,.2);border-radius:10px;padding:16px 24px;font-family:monospace;font-size:13px;color:var(--cyan);margin-top:8px;text-align:left;white-space:pre}
+.retry-btn{background:rgba(0,255,255,.1);border:1px solid rgba(0,255,255,.3);color:var(--cyan);font-family:var(--font);font-size:14px;font-weight:600;padding:10px 28px;border-radius:10px;cursor:pointer;transition:all .2s;margin-top:8px}
+.retry-btn:hover{background:rgba(0,255,255,.2)}
+
+/* INLINE LOADING */
+.loading-bar{height:3px;background:rgba(0,255,255,.1);position:fixed;top:0;left:0;right:0;z-index:300;overflow:hidden;display:none}
+.loading-bar.show{display:block}
+.loading-bar::after{content:'';position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:slide 1s ease infinite}
+@keyframes slide{to{left:100%}}
+
+/* MAIN */
+main{max-width:1400px;margin:0 auto;padding:32px 32px 80px;position:relative;z-index:1}
+.section-label{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--cyan);margin-bottom:6px;opacity:.7}
+.section-title{font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:20px}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:28px}
+.kpi-card{background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:20px 18px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+.kpi-card:hover{border-color:rgba(0,255,255,.2);transform:translateY(-2px)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent,var(--cyan));opacity:.55}
+.kpi-icon{font-size:20px;margin-bottom:10px}
+.kpi-label{font-size:10px;color:rgba(255,255,255,.4);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.kpi-value{font-size:24px;font-weight:800;letter-spacing:-1px;color:var(--accent,var(--cyan));line-height:1}
+.kpi-sub{font-size:10px;color:rgba(255,255,255,.25);margin-top:5px}
+.kpi-card.green{--accent:var(--green)}.kpi-card.yellow{--accent:var(--yellow)}.kpi-card.red{--accent:var(--red)}.kpi-card.white{--accent:#fff}.kpi-card.orange{--accent:var(--orange)}
+
+/* PERIOD TAG */
+.period-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(0,255,255,.07);border:1px solid rgba(0,255,255,.18);border-radius:100px;padding:4px 14px;font-size:11px;font-weight:600;color:var(--cyan);margin-bottom:20px}
+
+/* MID ROW */
+.mid-row{display:grid;grid-template-columns:280px 1fr 280px;gap:18px;margin-bottom:28px}
+
+/* DISTRIBUTION */
+.dist-card{background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:22px}
+.dist-title{font-size:14px;font-weight:700;margin-bottom:16px}
+.dist-bar-wrap{height:10px;background:rgba(255,255,255,.06);border-radius:100px;overflow:hidden;display:flex;gap:2px;margin-bottom:16px}
+.dist-seg{height:100%;border-radius:100px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.dist-seg.escalar{background:var(--green)}.dist-seg.observar{background:var(--yellow)}.dist-seg.pausar{background:var(--red)}.dist-seg.reescrever{background:var(--orange)}.dist-seg.matar{background:#aa2233}
+.dist-items{display:flex;flex-direction:column;gap:10px}
+.dist-item{display:flex;align-items:center;gap:8px}
+.dist-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.dist-name{font-size:12px;font-weight:600;flex:1}
+.dist-count{font-size:20px;font-weight:800;line-height:1}
+.dist-pct{font-size:11px;color:rgba(255,255,255,.35);margin-left:3px}
+
+/* CAMPAIGNS */
+.camps-col{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.camp-card{background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:18px;transition:border-color .2s}
+.camp-card:hover{border-color:rgba(0,255,255,.2)}
+.camp-name{font-size:11px;font-weight:700;color:var(--cyan);margin-bottom:12px;line-height:1.4}
+.camp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.camp-row-label{font-size:10px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.5px}
+.camp-row-val{font-size:13px;font-weight:700}
+.camp-bar-track{height:3px;background:rgba(255,255,255,.06);border-radius:3px;margin-top:2px;overflow:hidden}
+.camp-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),#0088ff);transition:width 1s ease}
+
+/* TOP PERFORMER */
+.top-card{background:linear-gradient(135deg,rgba(0,255,136,.06),rgba(0,255,255,.03));border:1px solid rgba(0,255,136,.2);border-radius:14px;padding:22px}
+.tp-badge{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin-bottom:10px}
+.tp-name{font-size:15px;font-weight:800;margin-bottom:3px;line-height:1.35;letter-spacing:-.3px}
+.tp-camp{font-size:11px;color:rgba(255,255,255,.35);margin-bottom:16px;line-height:1.4}
+.tp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tp-stat{background:rgba(0,0,0,.2);border-radius:9px;padding:10px}
+.tp-stat-label{font-size:9px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+.tp-stat-val{font-size:18px;font-weight:800;color:var(--green)}
+
+/* FILTERS */
+.filters-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.filter-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.filter-label-sm{font-size:11px;color:rgba(255,255,255,.35);margin-right:2px}
+.f-btn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:rgba(255,255,255,.5);font-family:var(--font);font-size:11px;font-weight:600;padding:5px 13px;border-radius:7px;cursor:pointer;transition:all .15s;letter-spacing:.3px}
+.f-btn:hover{border-color:rgba(0,255,255,.25);color:var(--cyan)}
+.f-btn.active{background:rgba(0,255,255,.08);border-color:rgba(0,255,255,.35);color:var(--cyan)}
+.f-btn.escalar.active{background:rgba(0,255,136,.1);border-color:rgba(0,255,136,.35);color:var(--green)}
+.f-btn.observar.active{background:rgba(255,215,0,.08);border-color:rgba(255,215,0,.3);color:var(--yellow)}
+.f-btn.pausar.active{background:rgba(255,68,85,.08);border-color:rgba(255,68,85,.25);color:var(--red)}
+.sort-sel{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#fff;font-family:var(--font);font-size:11px;padding:5px 10px;border-radius:7px;cursor:pointer;outline:none}
+.sort-sel option{background:#0d0d1a}
+.count-lbl{font-size:12px;color:rgba(255,255,255,.35)}
+.count-lbl strong{color:rgba(255,255,255,.8)}
+
+/* AD GRID */
+.ad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px}
+.ad-card{background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:22px;transition:all .2s;position:relative;animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.ad-card:hover{transform:translateY(-3px);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.ad-card.escalar{border-color:rgba(0,255,136,.16)}.ad-card.escalar:hover{border-color:rgba(0,255,136,.38);box-shadow:0 18px 50px rgba(0,255,136,.07)}
+.ad-card.observar{border-color:rgba(255,215,0,.13)}.ad-card.observar:hover{border-color:rgba(255,215,0,.3)}
+.ad-card.reescrever{border-color:rgba(255,140,0,.13)}.ad-card.reescrever:hover{border-color:rgba(255,140,0,.3)}
+.ad-card.pausar{border-color:rgba(255,68,85,.13)}.ad-card.pausar:hover{border-color:rgba(255,68,85,.28)}
+.ad-card.matar{border-color:rgba(170,34,51,.2)}.ad-card.matar:hover{border-color:rgba(200,50,70,.35)}
+
+.ad-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.ad-name{font-size:13px;font-weight:700;line-height:1.4;flex:1}
+.action-badge{flex-shrink:0;font-size:9px;font-weight:800;letter-spacing:1.5px;padding:3px 9px;border-radius:6px;text-transform:uppercase}
+.action-badge.escalar{background:rgba(0,255,136,.15);color:var(--green);border:1px solid rgba(0,255,136,.3)}
+.action-badge.observar{background:rgba(255,215,0,.1);color:var(--yellow);border:1px solid rgba(255,215,0,.25)}
+.action-badge.reescrever{background:rgba(255,140,0,.12);color:var(--orange);border:1px solid rgba(255,140,0,.3)}
+.action-badge.pausar{background:rgba(255,68,85,.1);color:var(--red);border:1px solid rgba(255,68,85,.25)}
+.action-badge.matar{background:rgba(170,34,51,.2);color:#ff6677;border:1px solid rgba(200,50,70,.3)}
+
+.ad-camp{font-size:10px;color:rgba(255,255,255,.3);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-adset{font-size:10px;color:rgba(255,255,255,.2);margin-bottom:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ctr-wrap{margin-bottom:14px}
+.ctr-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.ctr-lbl{font-size:10px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px}
+.ctr-val{font-size:17px;font-weight:800;letter-spacing:-.5px}
+.ctr-val.h{color:var(--green)}.ctr-val.m{color:var(--yellow)}.ctr-val.l{color:var(--red)}
+.ctr-track{height:5px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+.ctr-fill{height:100%;border-radius:5px;transition:width 1.1s cubic-bezier(.4,0,.2,1)}
+.ctr-fill.h{background:linear-gradient(90deg,#00aa55,var(--green))}.ctr-fill.m{background:linear-gradient(90deg,#cc9900,var(--yellow))}.ctr-fill.l{background:linear-gradient(90deg,#cc2233,var(--red))}
+
+.metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,.05);border-radius:9px;overflow:hidden;margin-bottom:14px}
+.metric-cell{background:var(--bg);padding:9px 10px;text-align:center}
+.mc-label{font-size:9px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:2px}
+.mc-val{font-size:14px;font-weight:700}
+
+.score-row{display:flex;align-items:center;justify-content:space-between}
+.score-wrap{display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,.4)}
+.score-num{font-size:18px;font-weight:900}
+.score-num.p{color:var(--green)}.score-num.n{color:var(--red)}.score-num.z{color:var(--yellow)}
+.spend-wrap{text-align:right}
+.spend-val{font-size:13px;font-weight:700;color:var(--cyan)}
+.ad-id-txt{font-size:9px;color:rgba(255,255,255,.18);font-family:monospace}
+
+/* CONVERSÃO NOS CARDS */
+.conv-section{background:rgba(109,40,217,.06);border:1px solid rgba(167,139,250,.12);border-radius:9px;padding:12px 14px;margin-bottom:14px}
+.conv-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.conv-label{font-size:10px;color:rgba(167,139,250,.7);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.conv-count{font-size:20px;font-weight:800;color:rgba(255,255,255,.25)}
+.conv-count.has-conv{color:#a78bfa}
+.conv-metrics{display:flex;gap:16px;margin-top:8px}
+.conv-m{display:flex;align-items:center;gap:6px}
+.conv-m-label{font-size:10px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.7px}
+.conv-m-val{font-size:13px;font-weight:700;color:rgba(255,255,255,.7)}
+
+/* EMPTY / NO DATA */
+.empty{grid-column:1/-1;text-align:center;padding:72px 20px;color:rgba(255,255,255,.25)}
+.empty-icon{font-size:44px;margin-bottom:14px}
+.empty p{font-size:15px}
+
+/* FOOTER */
+footer{text-align:center;padding:36px 32px;border-top:1px solid rgba(255,255,255,.05);color:rgba(255,255,255,.18);font-size:11px;position:relative;z-index:1}
+footer strong{color:rgba(0,255,255,.5)}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.mid-row{grid-template-columns:1fr}}
+@media(max-width:720px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.ad-grid{grid-template-columns:1fr}main{padding:20px 16px 60px}.header-inner,.date-bar-inner{padding:0 16px}}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- LOADING BAR -->
+<div class="loading-bar" id="loading-bar"></div>
+
+<!-- LOADING / ERROR OVERLAY -->
+<div class="state-overlay" id="overlay">
+  <div class="spinner" id="overlay-spinner"></div>
+  <div class="state-title" id="overlay-title">Conectando à Meta API...</div>
+  <div class="state-sub" id="overlay-sub">Buscando dados dos seus anúncios.</div>
+  <div id="overlay-code" style="display:none">
+    <div class="code-block" id="overlay-code-text"></div>
+    <button class="retry-btn" onclick="loadData()">Tentar novamente</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">V</div>
+      <div class="logo-text">Vortex<span>Pay</span> · Meta Ads</div>
+    </div>
+    <div class="header-right">
+      <span class="live-badge"><span class="live-dot"></span>Ao Vivo</span>
+      <span class="header-date" id="pull-date">—</span>
+      <button class="refresh-btn" id="refresh-btn" onclick="loadData()" disabled>↻ Atualizar</button>
+    </div>
+  </div>
+</header>
+
+<!-- DATE FILTER BAR -->
+<div class="date-bar">
+  <div class="date-bar-inner">
+    <span class="date-label">Período</span>
+    <button class="date-btn" data-period="today" onclick="setPeriod(this)">Hoje</button>
+    <button class="date-btn" data-period="yesterday" onclick="setPeriod(this)">Ontem</button>
+    <div class="date-separator"></div>
+    <button class="date-btn active" data-period="last_7d" onclick="setPeriod(this)">7 Dias</button>
+    <button class="date-btn" data-period="last_15d" onclick="setPeriod(this)">15 Dias</button>
+    <button class="date-btn" data-period="last_30d" onclick="setPeriod(this)">30 Dias</button>
+    <div class="date-separator"></div>
+    <button class="date-btn" data-period="custom" onclick="setPeriod(this)">Personalizado</button>
+    <div class="custom-range" id="custom-range">
+      <input type="date" class="date-input" id="date-from" />
+      <span style="color:rgba(255,255,255,.3);font-size:12px">até</span>
+      <input type="date" class="date-input" id="date-to" />
+      <button class="apply-btn" onclick="applyCustom()">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main id="main-content" style="opacity:0;transition:opacity .3s">
+
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+    <div>
+      <div class="section-label">Dashboard de Performance</div>
+    </div>
+    <div class="period-tag" id="period-tag">📅 Últimos 7 dias</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-icon">💸</div><div class="kpi-label">Total Gasto</div><div class="kpi-value" id="kpi-spend">—</div><div class="kpi-sub" id="kpi-spend-sub">&nbsp;</div></div>
+    <div class="kpi-card green"><div class="kpi-icon">👆</div><div class="kpi-label">Total Cliques</div><div class="kpi-value" id="kpi-clicks">—</div><div class="kpi-sub" id="kpi-clicks-sub">&nbsp;</div></div>
+    <div class="kpi-card white"><div class="kpi-icon">📊</div><div class="kpi-label">CTR Médio</div><div class="kpi-value" id="kpi-ctr">—</div><div class="kpi-sub">cliques / impressões</div></div>
+    <div class="kpi-card yellow"><div class="kpi-icon">💰</div><div class="kpi-label">CPC Médio</div><div class="kpi-value" id="kpi-cpc">—</div><div class="kpi-sub">custo por clique</div></div>
+    <div class="kpi-card" style="--accent:#a78bfa"><div class="kpi-icon">🤖</div><div class="kpi-label">Conversões (Bot)</div><div class="kpi-value" id="kpi-conv">—</div><div class="kpi-sub" id="kpi-conv-sub">&nbsp;</div></div>
+    <div class="kpi-card orange"><div class="kpi-icon">🎯</div><div class="kpi-label">CPA Médio</div><div class="kpi-value" id="kpi-cpa">—</div><div class="kpi-sub">custo por conversão</div></div>
+  </div>
+
+  <!-- MID ROW -->
+  <div class="mid-row">
+    <div class="dist-card">
+      <div class="dist-title">Distribuição por Ação</div>
+      <div class="dist-bar-wrap" id="dist-bar"></div>
+      <div class="dist-items" id="dist-items"></div>
+    </div>
+    <div class="camps-col" id="camps-col"></div>
+    <div class="top-card" id="top-card">
+      <div class="tp-badge">⭐ Top Performer</div>
+      <div class="tp-name" id="tp-name">—</div>
+      <div class="tp-camp" id="tp-camp">—</div>
+      <div class="tp-grid" id="tp-grid"></div>
+    </div>
+  </div>
+
+  <!-- AD CARDS -->
+  <div class="section-title">Todos os Anúncios</div>
+  <div class="filters-bar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="filter-group">
+        <span class="filter-label-sm">Ação:</span>
+        <button class="f-btn active" onclick="filterAds('todos',this)">Todos</button>
+        <button class="f-btn escalar" onclick="filterAds('ESCALAR',this)">Escalar</button>
+        <button class="f-btn observar" onclick="filterAds('OBSERVAR',this)">Observar</button>
+        <button class="f-btn pausar" onclick="filterAds('PAUSAR',this)">Pausar</button>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label-sm">Ordenar:</span>
+        <select class="sort-sel" onchange="sortBy=this.value;renderCards()">
+          <option value="score">Score</option>
+          <option value="conversions">Conversões</option>
+          <option value="ctr">CTR</option>
+          <option value="cvr">CVR (tx. conversão)</option>
+          <option value="cpa">CPA</option>
+          <option value="spend">Gasto</option>
+          <option value="clicks">Cliques</option>
+          <option value="impressions">Impressões</option>
+        </select>
+      </div>
+    </div>
+    <div class="count-lbl"><strong id="visible-count">—</strong> anúncios exibidos</div>
+  </div>
+  <div class="ad-grid" id="ad-grid"></div>
+
+</main>
+
+<footer>
+  VortexPay · Dashboard Meta Ads · Conta <strong>act_1367912635039394</strong> · Meta Marketing API v19
+</footer>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const API_BASE = 'http://localhost:8000';
+let DATA = null;
+let filterAction = 'todos';
+let sortBy = 'score';
+let currentPeriod = { preset: 'last_7d' };
+let currentPeriodLabel = 'Últimos 7 dias';
+
+// ─── FORMAT ───────────────────────────────────────────────────────────────────
+const fmt = {
+  brl: v => 'R$' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),
+  num: v => Number(v).toLocaleString('pt-BR'),
+  pct: v => Number(v).toFixed(2)+'%',
+  k:   v => v >= 1000 ? (v/1000).toFixed(1)+'k' : fmt.num(v),
+};
+const ctrCls = c => c > 3 ? 'h' : c >= 1 ? 'm' : 'l';
+const actionColors = {ESCALAR:'var(--green)',OBSERVAR:'var(--yellow)',REESCREVER:'var(--orange)',PAUSAR:'var(--red)',MATAR:'#ff6677'};
+const actionCls = {ESCALAR:'escalar',OBSERVAR:'observar',REESCREVER:'reescrever',PAUSAR:'pausar',MATAR:'matar'};
+
+// ─── PERIOD BUTTONS ───────────────────────────────────────────────────────────
+const periodLabels = {
+  today:'Hoje', yesterday:'Ontem',
+  last_7d:'Últimos 7 dias', last_15d:'Últimos 15 dias',
+  last_30d:'Últimos 30 dias', custom:'Período personalizado'
+};
+
+function setPeriod(btn) {
+  const period = btn.dataset.period;
+  document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const customEl = document.getElementById('custom-range');
+  if (period === 'custom') {
+    customEl.classList.add('show');
+    // Preenche datas padrão: últimos 7 dias
+    const today = new Date();
+    const from = new Date(today - 6*86400000);
+    document.getElementById('date-from').value = from.toISOString().split('T')[0];
+    document.getElementById('date-to').value = today.toISOString().split('T')[0];
+    return;
+  }
+  customEl.classList.remove('show');
+
+  if (period === 'last_15d') {
+    const today = new Date();
+    const since = new Date(today - 14*86400000);
+    currentPeriod = {
+      since: since.toISOString().split('T')[0],
+      until: today.toISOString().split('T')[0]
+    };
+  } else {
+    currentPeriod = { preset: period };
+  }
+
+  currentPeriodLabel = periodLabels[period] || period;
+  loadData();
+}
+
+function applyCustom() {
+  const since = document.getElementById('date-from').value;
+  const until = document.getElementById('date-to').value;
+  if (!since || !until) { alert('Selecione as duas datas.'); return; }
+  if (since > until) { alert('Data inicial deve ser anterior à data final.'); return; }
+  currentPeriod = { since, until };
+  const fmtDate = d => d.split('-').reverse().join('/');
+  currentPeriodLabel = `${fmtDate(since)} → ${fmtDate(until)}`;
+  loadData();
+}
+
+// ─── LOAD DATA ────────────────────────────────────────────────────────────────
+async function loadData() {
+  showLoading(true);
+
+  const params = new URLSearchParams();
+  if (currentPeriod.preset) params.set('preset', currentPeriod.preset);
+  if (currentPeriod.since)  params.set('since', currentPeriod.since);
+  if (currentPeriod.until)  params.set('until', currentPeriod.until);
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/ads?${params}`, { signal: AbortSignal.timeout(20000) });
+    const json = await resp.json();
+
+    if (json.error) throw new Error(json.error);
+
+    DATA = json;
+    filterAction = 'todos';
+    document.querySelector('.f-btn.active')?.classList.remove('active');
+    document.querySelector('.f-btn:first-of-type')?.classList.add('active');
+
+    render();
+    showLoading(false);
+    document.getElementById('main-content').style.opacity = '1';
+    document.getElementById('refresh-btn').disabled = false;
+
+  } catch (err) {
+    showError(err.message || 'Erro ao conectar ao servidor.');
+  }
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  const ads = DATA.ads;
+  const d = new Date(DATA.pulled_at);
+  document.getElementById('pull-date').textContent = 'Atualizado: ' +
+    d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('period-tag').textContent = '📅 ' + currentPeriodLabel;
+
+  renderKPIs(ads);
+  renderDist(ads);
+  renderCamps(ads);
+  renderTop(ads);
+  renderCards();
+}
+
+function renderKPIs(ads) {
+  const spend   = ads.reduce((s,a)=>s+a.spend, 0);
+  const clicks  = ads.reduce((s,a)=>s+a.clicks, 0);
+  const imp     = ads.reduce((s,a)=>s+a.impressions, 0);
+  const convs   = ads.reduce((s,a)=>s+(a.conversions||0), 0);
+  const ctr     = imp > 0 ? (clicks/imp)*100 : 0;
+  const cpc     = clicks > 0 ? spend/clicks : 0;
+  const cpa     = convs > 0 ? spend/convs : 0;
+  const cvr     = clicks > 0 ? (convs/clicks)*100 : 0;
+
+  document.getElementById('kpi-spend').textContent       = fmt.brl(spend);
+  document.getElementById('kpi-spend-sub').textContent   = `${ads.length} anúncios no período`;
+  document.getElementById('kpi-clicks').textContent      = fmt.k(clicks);
+  document.getElementById('kpi-clicks-sub').textContent  = `de ${fmt.k(imp)} impressões`;
+  document.getElementById('kpi-ctr').textContent         = fmt.pct(ctr);
+  document.getElementById('kpi-cpc').textContent         = clicks>0 ? fmt.brl(cpc) : '—';
+  document.getElementById('kpi-conv').textContent        = fmt.num(convs);
+  document.getElementById('kpi-conv-sub').textContent    = convs>0
+    ? `CVR: ${fmt.pct(cvr)} dos cliques`
+    : 'Pixel Lead não registrado ainda';
+  document.getElementById('kpi-cpa').textContent         = cpa>0 ? fmt.brl(cpa) : '—';
+}
+
+function renderDist(ads) {
+  const counts = {};
+  ads.forEach(a => counts[a.action] = (counts[a.action]||0)+1);
+  const total = ads.length || 1;
+  const order = ['ESCALAR','OBSERVAR','REESCREVER','PAUSAR','MATAR'];
+
+  // bar
+  const bar = document.getElementById('dist-bar');
+  bar.innerHTML = '';
+  order.forEach(a => {
+    if (!counts[a]) return;
+    const seg = document.createElement('div');
+    seg.className = 'dist-seg ' + actionCls[a];
+    seg.style.width = '0%';
+    bar.appendChild(seg);
+    setTimeout(() => { seg.style.width = (counts[a]/total*100).toFixed(1)+'%'; }, 80);
+  });
+
+  // items
+  const items = document.getElementById('dist-items');
+  items.innerHTML = '';
+  order.forEach(a => {
+    if (!counts[a]) return;
+    items.innerHTML += `
+      <div class="dist-item">
+        <div class="dist-dot" style="background:${actionColors[a]}"></div>
+        <div class="dist-name">${a}</div>
+        <div>
+          <span class="dist-count" style="color:${actionColors[a]}">${counts[a]}</span>
+          <span class="dist-pct">${Math.round(counts[a]/total*100)}%</span>
+        </div>
+      </div>`;
+  });
+}
+
+function renderCamps(ads) {
+  const map = {};
+  ads.forEach(a => {
+    if (!map[a.campaign]) map[a.campaign]={spend:0,clicks:0,impressions:0,conversions:0,count:0};
+    map[a.campaign].spend       += a.spend;
+    map[a.campaign].clicks      += a.clicks;
+    map[a.campaign].impressions += a.impressions;
+    map[a.campaign].conversions += (a.conversions||0);
+    map[a.campaign].count++;
+  });
+  const maxSpend = Math.max(...Object.values(map).map(c=>c.spend), 1);
+  const col = document.getElementById('camps-col');
+  col.innerHTML = '';
+  Object.entries(map).sort((a,b)=>b[1].spend-a[1].spend).forEach(([name,c]) => {
+    const ctr = c.impressions > 0 ? (c.clicks/c.impressions*100) : 0;
+    const cpc = c.clicks > 0 ? c.spend/c.clicks : 0;
+    const cpa = c.conversions > 0 ? c.spend/c.conversions : 0;
+    const cvr = c.clicks > 0 ? (c.conversions/c.clicks*100) : 0;
+    const ctrColor = ctr>3?'var(--green)':ctr>=1?'var(--yellow)':'var(--red)';
+    col.innerHTML += `
+      <div class="camp-card">
+        <div class="camp-name">${name}</div>
+        <div class="camp-row"><span class="camp-row-label">Gasto</span><span class="camp-row-val">${fmt.brl(c.spend)}</span></div>
+        <div class="camp-bar-track"><div class="camp-bar" style="width:${(c.spend/maxSpend*100).toFixed(1)}%"></div></div>
+        <div class="camp-row" style="margin-top:9px"><span class="camp-row-label">Cliques</span><span class="camp-row-val">${fmt.num(c.clicks)}</span></div>
+        <div class="camp-row"><span class="camp-row-label">CTR Médio</span><span class="camp-row-val" style="color:${ctrColor}">${fmt.pct(ctr)}</span></div>
+        <div class="camp-row"><span class="camp-row-label">Conversões (Bot)</span><span class="camp-row-val" style="color:#a78bfa">${fmt.num(c.conversions)}</span></div>
+        <div class="camp-row"><span class="camp-row-label">CVR</span><span class="camp-row-val">${c.clicks>0?fmt.pct(cvr):'—'}</span></div>
+        <div class="camp-row"><span class="camp-row-label">CPA</span><span class="camp-row-val">${cpa>0?fmt.brl(cpa):'—'}</span></div>
+      </div>`;
+  });
+}
+
+function renderTop(ads) {
+  if (!ads.length) return;
+  // Top performer = maior CTR
+  const top = [...ads].sort((a,b)=>b.ctr-a.ctr)[0];
+  // Melhor conversão = mais conversões absolutas (se houver)
+  const topConv = [...ads].filter(a=>a.conversions>0).sort((a,b)=>b.conversions-a.conversions)[0];
+  document.getElementById('tp-name').textContent = top.ad_name;
+  document.getElementById('tp-camp').textContent = top.campaign + ' · ' + top.adset;
+  const cpa = top.conversions > 0 ? top.spend/top.conversions : 0;
+  document.getElementById('tp-grid').innerHTML = `
+    <div class="tp-stat"><div class="tp-stat-label">CTR</div><div class="tp-stat-val">${fmt.pct(top.ctr)}</div></div>
+    <div class="tp-stat"><div class="tp-stat-label">Cliques</div><div class="tp-stat-val">${fmt.num(top.clicks)}</div></div>
+    <div class="tp-stat"><div class="tp-stat-label">Conversões</div><div class="tp-stat-val" style="color:#a78bfa">${fmt.num(top.conversions||0)}</div></div>
+    <div class="tp-stat"><div class="tp-stat-label">CPA</div><div class="tp-stat-val">${cpa>0?fmt.brl(cpa):'—'}</div></div>`;
+}
+
+function renderCards() {
+  if (!DATA) return;
+  let ads = [...DATA.ads];
+  if (filterAction !== 'todos') ads = ads.filter(a=>a.action===filterAction);
+  ads.sort((a,b)=>{
+    if (sortBy==='score')       return b.score-a.score||b.ctr-a.ctr;
+    if (sortBy==='conversions') return (b.conversions||0)-(a.conversions||0);
+    if (sortBy==='ctr')         return b.ctr-a.ctr;
+    if (sortBy==='cvr')         return (b.cvr||0)-(a.cvr||0);
+    if (sortBy==='cpa')         return ((a.cpa||999999)-(b.cpa||999999));
+    if (sortBy==='spend')       return b.spend-a.spend;
+    if (sortBy==='clicks')      return b.clicks-a.clicks;
+    if (sortBy==='impressions') return b.impressions-a.impressions;
+    return 0;
+  });
+
+  const maxCTR = Math.max(...DATA.ads.map(a=>a.ctr), 1);
+  const grid = document.getElementById('ad-grid');
+  grid.innerHTML = '';
+
+  if (!ads.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><p>Nenhum anúncio nessa categoria neste período.</p></div>`;
+    document.getElementById('visible-count').textContent = '0';
+    return;
+  }
+
+  ads.forEach((ad, i) => {
+    const cc = ctrCls(ad.ctr);
+    const barW = Math.min((ad.ctr/maxCTR)*100, 100).toFixed(1);
+    const cpc = ad.clicks > 0 ? ad.spend/ad.clicks : 0;
+    const convs = ad.conversions || 0;
+    const cvr   = ad.cvr || 0;
+    const cpa   = ad.cpa || 0;
+    const sc = ad.score > 0 ? 'p' : ad.score < 0 ? 'n' : 'z';
+    const sign = ad.score > 0 ? '+' : '';
+
+    // Barra de conversão (largura relativa ao maior de todos os anúncios)
+    const maxConv = Math.max(...DATA.ads.map(a=>a.conversions||0), 1);
+    const convBarW = Math.min((convs/maxConv)*100, 100).toFixed(1);
+
+    const div = document.createElement('div');
+    div.className = `ad-card ${actionCls[ad.action]||''}`;
+    div.style.animationDelay = (i*0.035)+'s';
+    div.innerHTML = `
+      <div class="ad-top">
+        <div class="ad-name">${ad.ad_name}</div>
+        <div class="action-badge ${actionCls[ad.action]||''}">${ad.action}</div>
+      </div>
+      <div class="ad-camp">${ad.campaign}</div>
+      <div class="ad-adset">${ad.adset}</div>
+
+      <div class="ctr-wrap">
+        <div class="ctr-hd">
+          <span class="ctr-lbl">CTR</span>
+          <span class="ctr-val ${cc}">${fmt.pct(ad.ctr)}</span>
+        </div>
+        <div class="ctr-track"><div class="ctr-fill ${cc}" style="width:0%" data-w="${barW}%"></div></div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-cell"><div class="mc-label">Impressões</div><div class="mc-val">${fmt.k(ad.impressions)}</div></div>
+        <div class="metric-cell"><div class="mc-label">Cliques</div><div class="mc-val">${fmt.num(ad.clicks)}</div></div>
+        <div class="metric-cell"><div class="mc-label">CPC</div><div class="mc-val">${cpc>0?fmt.brl(cpc):'—'}</div></div>
+      </div>
+
+      <div class="conv-section">
+        <div class="conv-header">
+          <span class="conv-label">Conversões · Bot Telegram</span>
+          <span class="conv-count ${convs>0?'has-conv':''}">${convs}</span>
+        </div>
+        <div class="ctr-track" style="margin-bottom:8px">
+          <div class="ctr-fill" style="width:0%;background:linear-gradient(90deg,#6d28d9,#a78bfa)" data-w="${convBarW}%"></div>
+        </div>
+        <div class="conv-metrics">
+          <div class="conv-m"><span class="conv-m-label">CVR</span><span class="conv-m-val">${cvr>0?fmt.pct(cvr):'—'}</span></div>
+          <div class="conv-m"><span class="conv-m-label">CPA</span><span class="conv-m-val">${cpa>0?fmt.brl(cpa):'—'}</span></div>
+        </div>
+      </div>
+
+      <div class="score-row">
+        <div class="score-wrap">Score <span class="score-num ${sc}">${sign}${ad.score}</span></div>
+        <div class="spend-wrap">
+          <div class="spend-val">${fmt.brl(ad.spend)}</div>
+          <div class="ad-id-txt">ID ${ad.ad_id}</div>
+        </div>
+      </div>`;
+    grid.appendChild(div);
+  });
+
+  setTimeout(() => {
+    document.querySelectorAll('.ctr-fill[data-w]').forEach(el => { el.style.width = el.dataset.w; });
+  }, 60);
+
+  document.getElementById('visible-count').textContent = ads.length;
+}
+
+function filterAds(action, btn) {
+  filterAction = action;
+  document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards();
+}
+
+// ─── OVERLAY ──────────────────────────────────────────────────────────────────
+function showLoading(yes) {
+  const bar = document.getElementById('loading-bar');
+  if (yes) {
+    // Show inline bar only if data already exists (first load = full overlay)
+    if (DATA) {
+      bar.classList.add('show');
+      document.getElementById('refresh-btn').disabled = true;
+    } else {
+      document.getElementById('overlay').classList.remove('hidden');
+      document.getElementById('overlay-spinner').style.display = '';
+      document.getElementById('overlay-title').textContent = 'Conectando à Meta API...';
+      document.getElementById('overlay-sub').textContent = 'Buscando dados dos seus anúncios.';
+      document.getElementById('overlay-code').style.display = 'none';
+    }
+  } else {
+    bar.classList.remove('show');
+    document.getElementById('overlay').classList.add('hidden');
+    document.getElementById('refresh-btn').disabled = false;
+  }
+}
+
+function showError(msg) {
+  document.getElementById('loading-bar').classList.remove('show');
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('overlay-spinner').style.display = 'none';
+  document.getElementById('overlay-title').textContent = 'Servidor não encontrado';
+  document.getElementById('overlay-sub').innerHTML =
+    'O dashboard precisa do servidor local rodando para buscar dados da Meta API.<br>Abra o terminal na pasta do projeto e execute:';
+  document.getElementById('overlay-code').style.display = '';
+  document.getElementById('overlay-code-text').textContent =
+    'cd %USERPROFILE%\\meta-ads-claude\npython server.py';
+  document.getElementById('refresh-btn').disabled = false;
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
